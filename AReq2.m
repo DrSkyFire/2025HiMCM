@@ -98,7 +98,7 @@ taskSet2_GA = taskNodes(bestChromosome == 2);
 fprintf('R1 任务 (节点): %s, 时间: %.2f 秒, 路径: %s\n', ...
     mat2str(taskSet1_GA), time1_GA, mat2str(path1_GA));
 fprintf('R2 任务 (节点): %s, 时间: %.2f 秒, 路径: %s\n', ...
-    mat2str(taskSet2_GA), mat2str(time2_GA), mat2str(path2_GA));
+    mat2str(taskSet2_GA), time2_GA, mat2str(path2_GA));
 
 % 验证
 fprintf('验证后的总时间 (max(R1, R2)): %.2f 秒\n', max(time1_GA, time2_GA));
