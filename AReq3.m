@@ -6,7 +6,7 @@ rng('default');
 
 %% --- 1. 定义全局参数 ---
 V_hall = 2.0;   % m/s
-EXCEL_FILE = 'map_req3_1.xlsx'; % <-- 在此切换布局文件
+EXCEL_FILE = 'Req3_严重火情.xlsx'; % <-- 在此切换布局文件
 
 %% --- 2. 启动并行池 ---
 pool = gcp('nocreate');
@@ -26,7 +26,7 @@ end
 numRooms = length(taskNodeIDs);
 max_k = numRooms; 
 allResults = zeros(max_k, 1);
-
+allBestChromosomes = cell(max_k, 1);
 fprintf('\n--- 4. 开始串行求解 K (从 1 到 %d) ---\n', max_k);
 
 for k = 1:max_k
@@ -48,10 +48,8 @@ for k = 1:max_k
         'MaxGenerations', 50, ...
         'PopulationSize', 60);
     
-    [~, minTotalTime] = ga(objFun, nvars, [], [], [], [], lb, ub, [], IntCon, options);
-    
-    allResults(k) = minTotalTime;
-    fprintf('结果 K = %d: 总时间 = %.2f 秒\n', k, minTotalTime);
+    [allBestChromosomes{k}, allResults(k)] = ga(objFun, nvars, [], [], [], [], lb, ub, [], IntCon, options);
+    fprintf('结果 K = %d: 总时间 = %.2f 秒\n', k, allResults(k));
 end
 
 % 打印详细结果
@@ -106,7 +104,40 @@ fprintf('  模型推荐的最优 K 值: %d\n', optimal_k);
 fprintf('  在 K=%d 时, 最小时间为: %.2f 秒\n', optimal_k, allResults(optimal_k));
 fprintf('===================================================\n');
 
-%% --- 7. 结果绘图 (加入"最优 K"标记) ---
+%% --- 7.  输出最优 K 值的详细路径 ---
+fprintf('\n--- 7. 正在为最优 K=%d 生成详细清扫路径 ---\n', optimal_k);
+
+% 1. 检索 K 对应的最优分区
+optimalChromosome = allBestChromosomes{optimal_k};
+
+% 2. 循环 K 个响应者 (团队), 重新计算并打印他们的路径
+for i = 1:optimal_k
+    % 找到分配给响应者 i 的所有任务 *索引*
+    % (这要求 taskNodeIDs, exitNodeIDs, moveCost, sweepCost 仍在工作区中)
+    taskSet_indices = taskNodeIDs(optimalChromosome == i);
+    
+    if isempty(taskSet_indices)
+        fprintf('响应者 (团队) %d: [无任务]\n', i);
+        continue; % 该响应者没有被分配任务
+    end
+    
+    % 3. 调用我们的 HYBRID 求解器, 这次保存路径
+    % (这要求 solve_single_responder_tsp_HYBRID.m 在路径上)
+    [time_i, path_i] = solve_single_responder_tsp_HYBRID(taskSet_indices, exitNodeIDs, moveCost, sweepCost);
+    
+    % 4. 将路径从节点索引 (e.g., 3) 转换为节点 "id" (e.g., 'D1_F1')
+    % (这要求 nodes 结构体仍在工作区中)
+    path_str = strings(1, length(path_i));
+    for j = 1:length(path_i)
+        path_str(j) = nodes(path_i(j)).id;
+    end
+    
+    % 5. 打印结果
+    fprintf('响应者 (团队) %d: (总时间: %.2f 秒)\n', i, time_i);
+    fprintf('   -> 路径: %s\n', strjoin(path_str, ' -> '));
+end
+
+%% --- 8. 结果绘图 ---
 figure;
 hPlot = plot(1:max_k, allResults, '-ob', 'LineWidth', 2, 'DisplayName', '模型计算时间');
 hold on;
