@@ -1,6 +1,6 @@
 % --- build_model_data_Req4.m ---
 % (Req4 版本: 读取 ASET 和节点特定的 t_pre, 并调用 Req4 的成本计算器)
-function [nodes, moveCost, sweepCost, taskNodeIDs, exitNodeIDs, roomMap] = ...
+function [nodes, moveCost, sweepCost, taskNodeIDs, exitNodeIDs, roomMap, moveCost_base_for_drawing] = ...
     build_model_data_Req4(excelFile, V_hall_base)
     
     fprintf('   (正在从 %s 读取 [Req4] 模型数据...)\n', excelFile);
@@ -32,6 +32,7 @@ function [nodes, moveCost, sweepCost, taskNodeIDs, exitNodeIDs, roomMap] = ...
     
     % --- 5. 运行 Floyd-Warshall (不变) ---
     moveCost = moveCost_base;
+    moveCost_base_for_drawing = moveCost_base;
     for k = 1:numNodes
         for i = 1:numNodes
             for j = 1:numNodes

@@ -5,39 +5,33 @@
 clc; clear; close all;
 rng('default'); 
 
-fprintf('--- 1. 定义全局参数 ---\n');
+%% --- 1. 定义全局参数 ---
 V_hall_base = 2.0;   % m/s
-EXCEL_FILE = 'Req4.xlsx'; % <-- 切换测试场景
-MIN_IMPROVEMENT_THRESHOLD = 0.10; 
+EXCEL_FILE = 'Req3_1.xlsx'; % <-- 切换测试场景
+MIN_IMPROVEMENT_THRESHOLD = 0.05; 
 N_SIM_MONTE_CARLO = 10000; % 蒙特卡洛仿真次数
 
-% --- 2. 启动并行池 ---
+%% --- 2. 启动并行池 ---
 pool = gcp('nocreate');
 if isempty(pool), parpool('local'); end
-fprintf('并行池已在运行 (拥有 %d 个 workers)。\n', pool.NumWorkers);
 
-% --- 3. [核心] 从 Excel 构建模型数据 ---
-[nodes, moveCost, sweepCost, taskNodeIDs, exitNodeIDs, roomMap] = ...
+%% --- 3. 构建模型数据 ---
+[nodes, moveCost, sweepCost, taskNodeIDs, exitNodeIDs, roomMap, moveCost_base] = ...
     build_model_data_Req4(EXCEL_FILE, V_hall_base);
 
-% --- 4. 准备 LPT (贪心) 算法 ---
+%% --- 4. 准备 LPT 算法 ---
 numRooms = length(taskNodeIDs);
 max_k = numRooms; 
 allResults = zeros(max_k, 1);
 allPartitions = cell(max_k, 1); 
-
-fprintf('\n--- 4. 正在计算任务的"成本估算" ---\n');
 task_cost_estimates = zeros(numRooms, 1);
 for i = 1:numRooms
     task_id = taskNodeIDs(i);
-    cost_t_pre = nodes(task_id).t_pre_p95; % (读取节点特定 t_pre)
-    cost_t_sweep = sweepCost(task_id); % (已包含烟雾/拥堵/冗余)
-    task_cost_estimates(i) = cost_t_pre + cost_t_sweep;
+    cost_t_sweep = sweepCost(task_id);
+    task_cost_estimates(i) = cost_t_sweep;
 end
 [SortedCost, SortIdx] = sort(task_cost_estimates, 'descend');
 SortedTaskNodeIDs = taskNodeIDs(SortIdx); 
-
-fprintf('\n--- 5. 开始"贪心负载均衡"求解 (从 K=1 到 %d) ---\n', max_k);
 
 parfor k = 1:max_k
     fprintf('--- 正在求解 K = %d ---\n', k);
@@ -71,9 +65,6 @@ parfor k = 1:max_k
     allResults(k) = max(team_times);
 end
 
-fprintf('--- 6. K-Loop 计算完成, 正在分析结果 ---\n');
-
-% (打印 K=1 到 K=12 的所有结果)
 for k = 1:max_k
     if isinf(allResults(k))
         fprintf('结果 K = %d: 总时间 = Inf (ASET 约束失败)\n', k);
@@ -82,8 +73,7 @@ for k = 1:max_k
     end
 end
 
-% --- 7. 自动 "拐点" (Optimal K) 分析 ---
-fprintf('\n--- 7. 自动 "拐点" (Optimal K) 分析 ---\n');
+%% --- 7. 自动 "拐点" (Optimal K) 分析 ---
 optimal_k = 1; 
 last_time = allResults(1);
 for k = 2:max_k
@@ -108,8 +98,8 @@ fprintf('  模型推荐的最优 K 值: %d\n', optimal_k);
 fprintf('  在 K=%d 时, 确定性时间为: %.2f 秒\n', optimal_k, allResults(optimal_k));
 fprintf('===================================================\n');
 
-% --- 8. 输出最优 K 值的详细路径 ---
-fprintf('\n--- 8. 正在为最优 K=%d 生成详细清扫路径 ---\n', optimal_k);
+%% --- 8. 输出最优 K 值的详细路径 ---
+fprintf('\n--- 正在为最优 K=%d 生成详细清扫路径 ---\n', optimal_k);
 optimalChromosome = allPartitions{optimal_k}; 
 optimalPaths = cell(optimal_k, 1); 
 
@@ -132,10 +122,8 @@ for i = 1:optimal_k
     fprintf('   -> 路径: %s\n', strjoin(path_str, ' -> '));
 end
 
-% ======================================================================
-% --- 9. 运行后验蒙特卡洛分析 ---
-% ======================================================================
-fprintf('\n--- 9. 正在为最优路径运行蒙特卡洛分析 (N=%d) ---\n', N_SIM_MONTE_CARLO);
+%% --- 9. 运行后验蒙特卡洛分析 ---
+fprintf('\n--- 正在为最优路径运行蒙特卡洛分析 (N=%d) ---\n', N_SIM_MONTE_CARLO);
 all_team_times_stochastic = zeros(N_SIM_MONTE_CARLO, optimal_k);
 
 for i = 1:optimal_k
@@ -158,10 +146,8 @@ fprintf('   -> 成功模拟次数: %d / %d\n', length(final_stochastic_RSET), N_
 fprintf('   -> ASET 约束失败次数: %d (%.2f%%)\n', failed_sims, (failed_sims/N_SIM_MONTE_CARLO)*100);
 fprintf('   -> 95%% 百分位时间 (RSET_95): %.2f 秒\n', prctile(final_stochastic_RSET, 95));
 
-% ======================================================================
-% --- 10. 最终绘图 ---
-% ======================================================================
-fprintf('\n--- 10. 正在生成图表 ---\n');
+%% --- 10. 最终绘图 ---
+fprintf('\n--- 正在生成图表 ---\n');
 figure; % 拐点图
 hPlot = plot(1:max_k, allResults, '-ob', 'LineWidth', 2, 'DisplayName', '模型计算时间 (t_pre_p95)');
 hold on;
@@ -180,4 +166,6 @@ ylabel('频数');
 xline(prctile(final_stochastic_RSET, 95), '--r', sprintf('95%% 百分位: %.2f s', prctile(final_stochastic_RSET, 95)), 'LineWidth', 2);
 grid on;
 
+%% --- 11. 动态展示最优 K 值的路径 ---
+animate_sweep(optimal_k, optimalPaths, nodes, moveCost, sweepCost, roomMap, allResults, moveCost_base);
 fprintf('模型运行完毕。\n');

@@ -1,4 +1,5 @@
 % --- calculate_sweep_cost_Req4.m ---
+% (修复版 - 修复了 strcmp 相关的 Bug)
 function sweepCost = calculate_sweep_cost_Req4(nodes, roomMap)
     
     numNodes = length(nodes);
@@ -6,7 +7,7 @@ function sweepCost = calculate_sweep_cost_Req4(nodes, roomMap)
     
     REDUNDANCY_MULTIPLIER = 1.5; 
     SMOKE_PENALTY_FACTOR = 1.0; 
-    FLOW_RATE_Fs = 1.3; % 国标 [cite: 811-824]
+    FLOW_RATE_Fs = 1.3; % 国标
     TEAM_SIZE_P = 2; % 2人团队
 
     for i = 1:numNodes
@@ -14,7 +15,7 @@ function sweepCost = calculate_sweep_cost_Req4(nodes, roomMap)
         t_pass = 0;
         t_sweep = 0;
         
-        % A. 拥堵/排队时间 (t_pass) 
+        % A. 拥堵/排队时间 (t_pass)
         if isfield(node, 'effective_width') && ~isinf(node.effective_width)
             F_c = FLOW_RATE_Fs * node.effective_width;
             t_pass = TEAM_SIZE_P / F_c;
