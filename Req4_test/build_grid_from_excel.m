@@ -1,5 +1,4 @@
 % --- build_grid_from_excel.m ---
-% (Req4 辅助 v2.3 - 修复了"base_sweep_time"字段缺失的 Bug)
 function [env_map, fire_map, smoke_map, tasks_grid, exits_grid] = ...
     build_grid_from_excel(excelFile, scale)
 
@@ -10,7 +9,7 @@ function [env_map, fire_map, smoke_map, tasks_grid, exits_grid] = ...
     nodes_struct = table2struct(nodesTable);
     idMap = containers.Map({nodes_struct.id}, 1:length(nodes_struct));
     
-    % --- 2. 坐标归一化 (v2.1 修复) ---
+    % --- 2. 坐标归一化 ---
     all_x = [nodes_struct.x]; all_y = [nodes_struct.y];
     min_x = min(all_x); max_x = max(all_x);
     min_y = min(all_y); max_y = max(all_y);
@@ -30,10 +29,9 @@ function [env_map, fire_map, smoke_map, tasks_grid, exits_grid] = ...
     exits_grid = [];
     
     grid_pos_map = containers.Map('KeyType', 'char', 'ValueType', 'any');
-    
-    % (为 room_types 创建一个 Map, 以提高查找速度)
+
     roomMap = containers.Map(roomTypeTable.type_name, roomTypeTable.t_sweep_base);
-    DEFAULT_SWEEP_TIME = 30; % (如果找不到, 默认 30s)
+    DEFAULT_SWEEP_TIME = 30;
 
     % --- 3. 栅格化节点 ---
     fprintf('   (正在栅格化 %d 个节点...)\n', length(nodes_struct));
@@ -56,10 +54,6 @@ function [env_map, fire_map, smoke_map, tasks_grid, exits_grid] = ...
             
             room_type_str = node.room_type;
             if iscell(room_type_str), room_type_str = room_type_str{1}; end
-            
-            % ==================================================================
-            %   !!! 关键 Bug 修复: 确保 .base_sweep_time 总是被赋值 !!!
-            % ==================================================================
             if ~isempty(room_type_str) && isKey(roomMap, room_type_str)
                 task_sweep_time = roomMap(room_type_str);
             else
@@ -70,9 +64,8 @@ function [env_map, fire_map, smoke_map, tasks_grid, exits_grid] = ...
             
             task.id = node.id;
             task.pos = pos_grid;
-            task.base_sweep_time = task_sweep_time; % (现在此字段【总是】存在)
+            task.base_sweep_time = task_sweep_time;
             tasks_grid = [tasks_grid; task];
-            % ==================================================================
             
         elseif strcmp(node_type_str, 'exit')
             node_state = 4; % (Exit)
@@ -104,7 +97,6 @@ function [env_map, fire_map, smoke_map, tasks_grid, exits_grid] = ...
         n1_pos = grid_pos_map(id_A_str); % (获取栅格化坐标)
         n2_pos = grid_pos_map(id_B_str);
         
-        % (使用简化的"画线"算法, Bresenham 的简化版)
         current_pos = n1_pos;
         while any(current_pos ~= n2_pos)
             diff = n2_pos - current_pos;

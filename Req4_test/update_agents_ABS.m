@@ -1,5 +1,4 @@
 % --- update_agents_ABS.m ---
-% (Req4 Agent-Based 状态机 v2 - 修复了硬编码的目标)
 function [agents] = update_agents_ABS(agents, fire_map, smoke_map, env_map, V_hall_base, t, exits_grid)
     
     num_agents = length(agents);
@@ -16,9 +15,6 @@ function [agents] = update_agents_ABS(agents, fire_map, smoke_map, env_map, V_ha
         switch agent.state
             case 'IDLE'
                 % (状态 1: 空闲, 寻找新任务)
-                % ==================================================================
-                %   !!! 关键 Bug 修复 1: 使用 height(agent.tasks) !!!
-                % ==================================================================
                 if agent.current_task_idx <= size(agent.tasks, 1)
                     % (获取下一个任务的目标坐标)
                     target_task = agent.tasks(agent.current_task_idx);
@@ -68,7 +64,6 @@ function [agents] = update_agents_ABS(agents, fire_map, smoke_map, env_map, V_ha
                 % (状态 3: 清扫)
                 T_base = agent.tasks(agent.current_task_idx).base_sweep_time;
                 T_REDUNDANCY = 1.5;
-                % (我们可以在此添加【随机性】)
                 T_base_sample = T_base + (T_base * 0.4 * rand()) - (T_base * 0.2);
                 
                 t_sweep_total = T_base_sample * T_REDUNDANCY;
