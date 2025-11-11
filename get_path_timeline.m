@@ -1,40 +1,34 @@
 % --- get_path_timeline_v4_3D.m ---
-% (Req4 动画辅助 v4 - 输出 3D 坐标)
 function [timeline, total_time] = get_path_timeline(path, nodes, moveCost, sweepCost, roomMap, Z_OFFSET)
-    
     if isempty(path) || length(path) < 2
         timeline = table(0, 0, 0, 0, {'Invalid Path'}, 'VariableNames', {'Time', 'X', 'Y', 'Z', 'Status'});
         total_time = 0;
         return;
     end
-    
     Events_Time = [];
     Events_X = [];
     Events_Y = [];
     Events_Z = []; % <-- 已更改
     Events_Status = {};
-    
     startNode = path(1);
     task_order = path(2:end-1);
     endNode = path(end);
     lastNode = startNode;
-    
     currentTime = 0;
-    
-    % --- 0. 初始状态 (t=0) ---
+    %% --- 0. 初始状态 (t=0) ---
     Events_Time(end+1) = currentTime;
     Events_X(end+1) = nodes(startNode).x;
     Events_Y(end+1) = nodes(startNode).y;
     Events_Z(end+1) = (nodes(startNode).floor - 1) * Z_OFFSET; % <-- 已更改
     Events_Status{end+1} = 'Waiting (t_pre)';
 
-    % % --- 1. 预动作时间 ---
+    %%  --- 1. 预动作时间 ---
     % if ~isempty(task_order)
     %     first_room_id = task_order(1);
     %     currentTime = currentTime + nodes(first_room_id).t_pre_p95;
     % end
     
-    % --- 2. 循环遍历所有任务节点 ---
+    %% --- 2. 循环遍历所有任务节点 ---
     for k = 1:length(task_order)
         currentNode = task_order(k);
         t_move = moveCost(lastNode, currentNode);
@@ -86,7 +80,7 @@ function [timeline, total_time] = get_path_timeline(path, nodes, moveCost, sweep
         lastNode = currentNode;
     end
 
-    % --- 3. 移动到最终出口 ---
+    %% --- 3. 移动到最终出口 ---
     t_move_exit = moveCost(lastNode, endNode);
     
     % (E) 添加"开始返回"事件

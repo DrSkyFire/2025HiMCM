@@ -1,17 +1,12 @@
 % --- animate_sweep_v4_3D.m ---
-% (Req4 动态展示 v4.1 - 修复了 strcmp 导致的崩溃)
 function animate_sweep(optimal_k, optimalPaths, nodes, moveCost, sweepCost, roomMap, allResults, moveCost_base)
-    
-    fprintf('\n--- 11. 正在生成 3D 动态清扫动画 ---\n');
-    
     PLAYBACK_SPEED = 50.0; 
     Z_OFFSET = 20; 
-    
-    % --- 1. 创建事件时间表 ---
+
+    %% --- 创建事件时间表 ---
     max_time = 0;
     timelines = cell(optimal_k, 1);
     team_total_times = zeros(optimal_k, 1);
-
     for i = 1:optimal_k
         path = optimalPaths{i};
         if isempty(path), continue; end
@@ -19,59 +14,47 @@ function animate_sweep(optimal_k, optimalPaths, nodes, moveCost, sweepCost, room
         timelines{i} = timeline_i;
         team_total_times(i) = total_time_i;
     end
-    
     max_time_k = allResults(optimal_k);
     if isinf(max_time_k), max_time_k = 600; end
     
-    % --- 2. 设置绘图 ---
+    %% --- 设置绘图 ---
     figure('WindowState', 'maximized', 'Color', 'w');
     ax = axes; 
     hold(ax, 'on');
-    
     colors = containers.Map({'room', 'exit', 'stair', 'junction'}, {'k.', 'g^', 'bs', 'cx'});
     rho_colors = cool(6); 
-    
     for i = 1:length(nodes)
         node = nodes(i);
         z_pos = (node.floor - 1) * Z_OFFSET;
-        
         marker = colors(node.type); 
-        
         rho_index = min(6, max(1, floor(node.rho_od * 10) + 1));
-        
         scatter3(ax, node.x, node.y, z_pos, 50, rho_colors(rho_index,:), 'filled', 'Marker', marker(2));
         text(ax, node.x + 0.2, node.y, z_pos, node.id, 'Interpreter', 'none', 'FontSize', 8);
     end
     
-    % --- 绘制 3D 走廊/楼梯连接 ---
+    %% --- 绘制 3D 走廊/楼梯连接 ---
     for i = 1:length(nodes)
         for j = (i+1):length(nodes)
-            % *** 修复: 使用 moveCost_base ***
             if moveCost_base(i, j) < Inf && moveCost_base(i, j) > 0 
-                
                 n1 = nodes(i);
                 n2 = nodes(j);
                 z1 = (n1.floor - 1) * Z_OFFSET;
                 z2 = (n2.floor - 1) * Z_OFFSET;
-                
                 line_color = [0.8 0.8 0.8]; % 灰色走廊
-                
                 if strcmp(n1.type, 'stair') && strcmp(n2.type, 'stair')
                     line_color = [0.1 0.1 0.8]; % 蓝色楼梯
                 end
-                
                 plot3(ax, [n1.x, n2.x], [n1.y, n2.y], [z1, z2], ...
                     'Color', line_color, 'LineStyle', '--');
             end
         end
     end
-    
     axis equal; 
     grid on;
     view(3); 
     rotate3d on; 
     
-    % --- 3. 创建 K 个团队的"动画句柄" (3D) ---
+    %% --- 创建 K 个团队动画句柄 ---
     team_colors = lines(optimal_k); 
     team_handles = gobjects(optimal_k, 1);
     team_text_handles = gobjects(optimal_k, 1);
@@ -86,7 +69,7 @@ function animate_sweep(optimal_k, optimalPaths, nodes, moveCost, sweepCost, room
             sprintf('Team %d (Waiting)', i), 'Color', team_colors(i,:), 'FontWeight', 'bold');
     end
     
-    % --- 4. 动画主循环 (3D) ---
+    %% --- 动画主循环 ---
     time_step = 1.0; 
     pause_duration = time_step / PLAYBACK_SPEED; 
     h_title = title(ax, sprintf('3D 清扫模拟 (K=%d) | 时间: 0 / %.0f 秒', optimal_k, max_time_k));
@@ -113,7 +96,6 @@ function animate_sweep(optimal_k, optimalPaths, nodes, moveCost, sweepCost, room
         set(h_title, 'String', sprintf('3D 清扫模拟 (K=%d) | 时间: %d / %.0f 秒', optimal_k, time_t, max_time_k));
         pause(pause_duration);
     end
-    
     set(h_title, 'String', sprintf('3D 清扫模拟 (K=%d) | 完成! | 总时间: %.2f 秒', optimal_k, max_time_k));
     fprintf('动画生成完毕。\n');
 end
