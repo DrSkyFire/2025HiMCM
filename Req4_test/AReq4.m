@@ -11,8 +11,8 @@ EXCEL_FILE = 'E:\mat_proj\HiMCM\Req3_2.xlsx'; % 逸夫楼
 GRID_SCALE = 1.0; 
 MIN_IMPROVEMENT_THRESHOLD = 0.03;
 T_max = 3600; 
-P_SPREAD = 0.3; 
-SMOKE_DIFFUSION = 0.5;
+P_SPREAD = 0.05; 
+SMOKE_DIFFUSION = 0.9;
 
 % --- 2. 启动并行池 ---
 pool = gcp('nocreate');
@@ -21,7 +21,7 @@ fprintf('并行池已在运行 (拥有 %d 个 workers)。\n', pool.NumWorkers);
 
 % --- 3. 构建模型数据 ---
 [env_map, fire_map, smoke_map, tasks_grid, exits_grid] = ...
-    build_grid_from_excel(EXCEL_FILE, GRID_SCALE); %
+    build_grid_from_excel(EXCEL_FILE, GRID_SCALE);
 
 % --- 4. 准备 LPT (贪心) 算法 ---
 numRooms = length(tasks_grid);
@@ -123,7 +123,7 @@ fprintf('===================================================\n');
 % ======================================================================
 % --- 8. 【阶段 2】为最优 K 重新运行仿真以获取日志和动画 ---
 % ======================================================================
-fprintf('\n--- 8. 【阶段 2】正在为最优 K=%d 重新运行仿真... ---\n');
+fprintf('\n--- 8. 【阶段 2】正在为最优 K=%d 重新运行仿真... ---\n', optimal_k);
 
 % ( ... LPT 贪心分区 + 初始化 Agents ... )
 % ( ... 此处省略与 K-Loop 中相同的代码 ... )
